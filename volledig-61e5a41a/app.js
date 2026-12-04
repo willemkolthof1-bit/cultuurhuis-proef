@@ -275,14 +275,28 @@
       const clubs = U.clubs.filter(c => (!dorp || c.dorp === dorp) && (!sport || c.sport === sport));
       const met = [], zonder = [];
       for (const c of clubs) {
-        const l = U.lijst.filter(w => w.sport === c.sport && w.clubs.includes(c.naam));
-        if (l.length) met.push([c, l]); else zonder.push(c);
+        const eigen = x => x.club === c.naam && x.sport === c.sport;
+        const x = { c, l: U.lijst.filter(w => w.sport === c.sport && w.clubs.includes(c.naam)),
+          p: (U.programma || []).filter(eigen), s: (U.standen || []).filter(eigen) };
+        if (x.l.length || x.p.length || x.s.length || (c.info || []).length) met.push(x); else zonder.push(c);
       }
-      const delen = met.map(([c, l]) => h("details", { open: met.length === 1 },
-        h("summary", {}, `${c.naam} · ${c.sport.toLowerCase()}${c.dorp ? " · " + c.dorp : ""}`, h("small", {}, l.length)),
-        [...new Set(l.map(w => w.datum))].map(d => [h("h3", {}, lang(alsDatum(d))),
-          h("ul", { class: "kort" }, l.filter(w => w.datum === d).map(w =>
-            h("li", {}, `${w.thuis} – ${w.uit} `, h("b", {}, w.uitslag))))])));
+      met.sort((a, b) => (b.l.length + b.p.length > 0) - (a.l.length + a.p.length > 0));
+      const dag = d => lang(alsDatum(d)) + (d.startsWith(U.opgehaald.slice(0, 4)) ? "" : " " + d.slice(0, 4));
+      const perDag = (l, regel) => [...new Set(l.map(w => w.datum))].map(d => [h("h4", {}, dag(d)),
+        h("ul", { class: "kort" }, l.filter(w => w.datum === d).map(regel))]);
+      const deel = (titel, aantal, inhoud) => aantal ? h("details", { class: "deel" }, h("summary", {}, titel, h("small", {}, aantal)), inhoud) : null;
+      const tabel = s => [h("h4", {}, s.competitie), h("div", { class: "schuif" }, h("table", { class: "stand" },
+        h("thead", {}, h("tr", {}, ["#", "Team", "G", "W", "GL", "V", "Pnt", "+", "−"].map(k => h("th", {}, k)))),
+        h("tbody", {}, s.regels.map(r => h("tr", {}, r.map(v => h("td", {}, v)))))))];
+      const delen = met.map(({ c, l, p, s }) => h("details", { open: met.length === 1 },
+        h("summary", {}, `${c.naam} · ${c.sport.toLowerCase()}${c.dorp ? " · " + c.dorp : ""}`,
+          l.length ? h("small", {}, l.length + " uitslagen") : null),
+        c.toelichting ? h("p", { class: "uitleg" }, c.toelichting) : null,
+        (c.info || []).length ? h("ul", { class: "kort" }, c.info.map(i => h("li", {}, i))) : null,
+        deel("Uitslagen", l.length, perDag(l, w => h("li", {}, `${w.thuis} – ${w.uit} `, h("b", {}, w.uitslag)))),
+        deel("Programma", p.length, perDag(p, w => h("li", {}, h("b", {}, w.tijd + " "), `${w.thuis} – ${w.uit}`))),
+        deel("Standen", s.length, s.map(tabel)),
+        c.web ? h("p", {}, h("a", { href: c.web, target: "_blank", rel: "noopener" }, "Naar de clubsite")) : null));
       if (!delen.length) delen.push(h("p", { class: "niets" }, "Voor deze keuze staan hier nog geen uitslagen."));
       if (zonder.length) delen.push(h("h2", {}, "Nog geen uitslagen hier"),
         h("ul", { class: "lijst" }, zonder.map(c => h("li", {}, h("b", {}, c.naam),
@@ -292,7 +306,7 @@
     }
 
     main.append(h("h1", {}, "Uitslagen"),
-      h("p", { class: "uitleg" }, `Wedstrijden van de afgelopen ${U.dagen} dagen. Volleybal komt uit de open gegevens van de Nevobo. Klik op een club om de uitslagen te zien.` +
+      h("p", { class: "uitleg" }, `Klik op een club voor uitslagen, programma, standen en informatie. Volleybal komt uit de open gegevens van de Nevobo (afgelopen ${U.dagen} dagen); voetbal is overgenomen van de clubsites.` +
         (U.opgehaald ? " Opgehaald op " + U.opgehaald.split("-").reverse().join("-") + "." : "")),
       h("div", { class: "filters" },
         h("label", { class: "dorp" }, "Uw dorp", h("select", { onchange: e => { dorp = e.target.value; onthoud.set("ch-dorp", dorp); teken(); } },
