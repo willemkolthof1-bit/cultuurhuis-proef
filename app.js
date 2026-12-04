@@ -121,7 +121,7 @@
         h("label", { class: "dorp" }, "Uw dorp", dorpkeuze),
         keuze("Wanneer", [["", "Alles"], ["vandaag", "Vandaag"], ["week", "Komende 7 dagen"], ["maand", "Komende 30 dagen"]], "", v => { f.wanneer = v; teken(); }),
         keuze("Soort", [["", "Alle soorten"], ...D.groepen.map(g => [g, g])], "", v => { f.groep = v; teken(); }),
-        doelgroepen.length ? keuze("Voor wie", [["", "Iedereen"], ...doelgroepen.map(g => [g, g])], "", v => { f.doelgroep = v; teken(); }) : null,
+        doelgroepen.length ? keuze("Voor wie", [["", "Alle doelgroepen"], ...doelgroepen.map(g => [g, g])], "", v => { f.doelgroep = v; teken(); }) : null,
         h("label", {}, "Zoeken", h("input", { type: "search", placeholder: "bijvoorbeeld koor", oninput: e => { f.zoek = e.target.value; teken(); } }))),
       resultaat);
     teken();
