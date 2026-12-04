@@ -1,0 +1,51 @@
+:root{--groen:#1f4d45;--licht:#eef3ee;--accent:#b5532a;--tekst:#202724;--grijs:#5d6a65;--lijn:#d8e0da}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.55 "Segoe UI",system-ui,sans-serif;color:var(--tekst);background:#fbfaf6}
+.proef{background:#fff1c2;text-align:center;padding:.35rem 1rem;font-size:.85rem}
+header{background:var(--groen);color:#fff;padding:1.4rem 1rem 1.2rem;text-align:center}
+header p{margin:.2rem 0 0;opacity:.85}
+.merk{color:#fff;text-decoration:none;font-size:1.75rem;font-family:Georgia,serif;line-height:1.2;display:inline-block}
+.merk strong{color:#ffd9a8}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem;padding:.5rem;background:var(--licht);border-bottom:1px solid var(--lijn)}
+nav a{padding:.45rem .8rem;border-radius:2rem;text-decoration:none;color:var(--groen);font-weight:600}
+nav a[aria-current]{background:var(--groen);color:#fff}
+main{max-width:52rem;margin:0 auto;padding:1rem;min-height:60vh}
+h1,h2{font-family:Georgia,serif;color:var(--groen);line-height:1.25}
+h2{margin-top:1.8rem;border-bottom:2px solid var(--lijn);padding-bottom:.2rem}
+a{color:var(--accent)}
+.uitleg,.meta,.privacy{color:var(--grijs)}
+.privacy{font-size:.9rem}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input{min-height:2.75rem;border:1px solid var(--lijn);border-radius:.5rem;background:#fff;padding:.4rem .75rem}
+button{cursor:pointer}
+button.actie{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid #e8a33d;outline-offset:2px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem;margin:1rem 0}
+.filters label{display:flex;flex-direction:column;font-size:.85rem;color:var(--grijs);gap:.2rem}
+.filters select,.filters input{width:100%;font-size:1rem;color:var(--tekst)}
+.filters .dorp{grid-column:1/-1;font-weight:600;color:var(--groen)}
+.filters .dorp select{border:2px solid var(--groen);font-size:1.1rem}
+.kaart{display:grid;grid-template-columns:3.8rem 1fr;gap:.9rem;background:#fff;border:1px solid var(--lijn);border-radius:.75rem;padding:.85rem;margin:.7rem 0}
+.kaart>div{min-width:0}
+.kaart h3{margin:0;font-size:1.1rem;overflow-wrap:anywhere}
+.kaart p{margin:.25rem 0}
+.datum{background:var(--licht);border-radius:.6rem;text-align:center;align-self:start;padding:.35rem 0;color:var(--groen)}
+.datum b{display:block;font-size:1.6rem;line-height:1.1}
+.labels span{display:inline-block;background:var(--licht);border-radius:1rem;padding:0 .6rem;margin:0 .3rem .2rem 0;font-size:.82rem}
+.meer{font-size:.88rem;color:var(--grijs);display:flex;flex-wrap:wrap;gap:.2rem 1rem}
+.nep{background:#fff1c2;color:#5a4500;border-radius:.3rem;padding:0 .4rem}
+.afgelast{opacity:.7}.afgelast em{color:var(--accent)}
+.lijst{list-style:none;padding:0}
+.lijst li{background:#fff;border:1px solid var(--lijn);border-radius:.6rem;padding:.65rem .85rem;margin:.5rem 0;overflow-wrap:anywhere}
+.lijst span{display:block;color:var(--grijs);font-size:.88rem}
+textarea{width:100%;border:1px solid var(--lijn);border-radius:.6rem;padding:.75rem;margin:.5rem 0;background:#fff}
+.gesprek p{max-width:85%;width:fit-content;padding:.6rem .9rem;border-radius:1rem;margin:.5rem 0;overflow-wrap:anywhere}
+.gesprek .vraag{background:var(--licht);border-bottom-left-radius:.2rem}
+.gesprek .antwoord{background:var(--groen);color:#fff;margin-left:auto;border-bottom-right-radius:.2rem}
+.invoer form,.knoppen{display:flex;flex-wrap:wrap;gap:.5rem}
+.invoer form input,.invoer form select{flex:1 1 14rem;min-width:0}
+.niets{background:var(--licht);padding:1rem;border-radius:.6rem}
+footer{background:var(--licht);border-top:1px solid var(--lijn);text-align:center;padding:1rem;font-size:.85rem;color:var(--grijs);margin-top:2rem}
+.bijlagen{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-start}
+.bijlagen a{font-weight:600}
+.bijlagen img{max-width:9rem;border-radius:.4rem;border:1px solid var(--lijn);display:block}
