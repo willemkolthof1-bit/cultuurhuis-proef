@@ -49,3 +49,14 @@ footer{background:var(--licht);border-top:1px solid var(--lijn);text-align:cente
 .bijlagen{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-start}
 .bijlagen a{font-weight:600}
 .bijlagen img{max-width:9rem;border-radius:.4rem;border:1px solid var(--lijn);display:block}
+.overzicht{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.7rem}
+.vak{background:#fff;border:1px solid var(--lijn);border-top:4px solid var(--groen);border-radius:.6rem;padding:.6rem .8rem;min-width:0}
+.vak h3,details h3{margin:.2rem 0 .3rem;font-size:1rem;color:var(--groen)}
+.vak ul,.kort{list-style:none;padding:0;margin:0}
+.vak li,.kort li{padding:.4rem 0;border-top:1px solid var(--lijn);overflow-wrap:anywhere}
+.vak li span,.kort li span{display:block;font-size:.85rem;color:var(--grijs)}
+details{background:#fff;border:1px solid var(--lijn);border-radius:.6rem;margin:.5rem 0;padding:0 .85rem}
+details[open]{padding-bottom:.6rem}
+summary{cursor:pointer;font-weight:600;padding:.75rem 0;color:var(--groen)}
+summary small{float:right;background:#ffd9a8;color:#3a2410;border-radius:1rem;padding:0 .55rem}
+details h3{margin-top:.8rem}

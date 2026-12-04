@@ -11,7 +11,7 @@
       if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
       else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
     }
-    for (const kind of kinderen.flat()) if (kind || kind === 0) e.append(kind);
+    for (const kind of kinderen.flat(3)) if (kind || kind === 0) e.append(kind);
     return e;
   }
 
@@ -184,19 +184,75 @@
     teken();
   }
 
+  // Indeling van de bekendmakingen; de eerste groep die past wint.
+  const SOORTEN = [
+    ["Evenementen en cultuur", /evenement|feest|\bmarkt\b|optocht|kermis|muziek|concert|volksvermaken|atelier|survival/i],
+    ["Bomen en natuur", /\bkap|\bboom\b|bomen|kastanje/i],
+    ["Slopen en asbest", /sloop|slopen|asbest/i],
+    ["Uitritten, wegen en leidingen", /uitrit|kabels|leidingen|afsluit/i],
+    ["Bouwen en verbouwen", /omgevingsvergunning/i],
+    ["Overige meldingen", /./]
+  ];
+
+  // Maakt van een lange titel: onderwerp, plek en stand van zaken.
+  function ontleed(x) {
+    const t = x.titel;
+    const stand = /geweigerd/i.test(t) ? "geweigerd" : /ingetrokken/i.test(t) ? "ingetrokken" : /verleend/i.test(t) ? "verleend"
+      : /aanvraag/i.test(t) ? "aangevraagd" : /vergunningvrij/i.test(t) ? "vergunningvrij" : "melding";
+    const i = t.indexOf(";");
+    if (i < 0) return { kop: t, waar: "", stand };
+    let waar = t.slice(0, i)
+      .replace(/^(reguliere |ingetrokken aanvraag voor een |aanvraag |kennisgeving )?(omgevingsvergunning(vrij)?|sloopmelding)( verleend| geweigerd)?\s*/i, "")
+      .trim();
+    if (x.dorp && waar.endsWith(" te " + x.dorp)) waar = waar.slice(0, -(x.dorp.length + 4)).trim();
+    const kop = t.slice(i + 1).trim();
+    return { kop: kop.charAt(0).toUpperCase() + kop.slice(1), waar, stand };
+  }
+
   function gemeente() {
     const B = D.bekendmakingen;
     let dorp = onthoud.get("ch-dorp");
-    const uit = h("ul", { class: "lijst" });
-    const teken = () => {
-      const lijst = B.lijst.filter(x => !dorp || x.dorp === dorp);
-      uit.replaceChildren(...(lijst.length ? lijst.slice(0, 80).map(x => h("li", {},
-        h("a", { href: x.link, target: "_blank", rel: "noopener" }, x.titel),
-        h("span", {}, [x.datum.split("-").reverse().join("-"), x.soort, x.dorp].filter(Boolean).join(" · ")))) : [h("li", {}, "Geen recente bekendmakingen voor deze keuze.")]));
-    };
-    main.append(h("h1", {}, "Uit de gemeente"),
-      h("p", { class: "uitleg" }, "Officiële bekendmakingen over vergunningen en meldingen van de afgelopen twee weken, rechtstreeks uit de open gegevens van overheid.nl. Alleen feitelijk, zonder commentaar." + (B.opgehaald ? " Opgehaald op " + B.opgehaald.split("-").reverse().join("-") + "." : "")),
-      h("div", { class: "filters" }, keuze("Dorp", [["", "Hele gemeente"], ...D.dorpen.map(d => [d, d])], dorp, v => { dorp = v; teken(); })),
+    if (dorp && !D.dorpen.includes(dorp)) dorp = "";
+    const uit = h("div", { "aria-live": "polite" });
+    const nl = s => s.split("-").reverse().join("-");
+
+    function spelend() {
+      const lijst = komende().filter(a => (!dorp || a.dorp === dorp || !a.dorp) && a.op <= plus(vandaag, 31) && !a.afgelast);
+      const gezien = new Set();  // een herhalende activiteit één keer noemen
+      const eerste = lijst.filter(a => { const k = a.titel + a.dorp; if (gezien.has(k)) return false; gezien.add(k); return true; });
+      const blokken = D.groepen.map(g => [g, eerste.filter(a => a.groep === g)]).filter(([, l]) => l.length);
+      return h("section", {}, h("h2", {}, "Wat speelt er de komende maand"),
+        blokken.length ? h("div", { class: "overzicht" }, blokken.map(([g, l]) => h("div", { class: "vak" }, h("h3", {}, g),
+          h("ul", {}, l.map(a => h("li", {}, h("b", {}, kort(a.op)), " " + a.titel,
+            h("span", {}, [a.dorp || "gemeentebreed", a.herhaling].filter(Boolean).join(" · "))))))))
+          : h("p", { class: "niets" }, "Nog niets bekend voor deze keuze. ", h("a", { href: "aanleveren.html" }, "Lever het aan.")));
+    }
+
+    function bekend() {
+      const over = B.lijst.filter(x => !dorp || x.dorp === dorp);
+      const groepen = SOORTEN.map(([naam]) => [naam, []]);
+      for (const x of over) groepen[SOORTEN.findIndex(([, re]) => re.test(x.titel))][1].push(x);
+      return h("section", {}, h("h2", {}, "Berichten van de gemeente"),
+        h("p", { class: "uitleg" }, "Vergunningen en meldingen van de afgelopen twee weken, uit de open gegevens van overheid.nl. Klik op een onderwerp om het open te klappen." + (B.opgehaald ? " Opgehaald op " + nl(B.opgehaald) + "." : "")),
+        over.length ? groepen.filter(([, l]) => l.length).map(([naam, l]) => {
+          const plaatsen = [...new Set(l.map(x => x.dorp))].sort((p, q) => (!p) - (!q) || p.localeCompare(q));
+          return h("details", { open: naam === SOORTEN[0][0] },
+            h("summary", {}, naam, h("small", {}, l.length)),
+            plaatsen.map(p => [h("h3", {}, p || "Dorp niet genoemd"),
+              h("ul", { class: "kort" }, l.filter(x => x.dorp === p).map(x => {
+                const o = ontleed(x);
+                return h("li", {}, h("a", { href: x.link, target: "_blank", rel: "noopener" }, o.kop),
+                  h("span", {}, [o.waar, o.stand, nl(x.datum)].filter(Boolean).join(" · ")));
+              }))]));
+        }) : h("p", { class: "niets" }, "Geen recente berichten voor deze keuze."));
+    }
+
+    const teken = () => uit.replaceChildren(spelend(), bekend());
+    main.append(h("h1", {}, "Cultuur en meer"),
+      h("p", { class: "uitleg" }, "Eerst wat er te doen is, geordend per soort. Daaronder de officiële berichten van de gemeente, alleen feitelijk."),
+      h("div", { class: "filters" }, h("label", { class: "dorp" }, "Uw dorp",
+        h("select", { onchange: e => { dorp = e.target.value; onthoud.set("ch-dorp", dorp); teken(); } },
+          ["", ...D.dorpen].map(d => h("option", { value: d, selected: d === dorp }, d || "Hele gemeente"))))),
       uit);
     teken();
   }
