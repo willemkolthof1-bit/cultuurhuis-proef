@@ -61,6 +61,7 @@
         h("p", { class: "meta" }, [wanneer, a.locatie, a.dorp || "gemeentebreed"].filter(Boolean).join(" · ")),
         a.omschrijving ? h("p", {}, a.omschrijving) : null,
         h("p", { class: "labels" },
+          a.rubriek ? h("span", {}, a.rubriek) : null,
           h("span", {}, a.groep),
           a.herhaling ? h("span", {}, a.herhaling) : null,
           a.doelgroep ? h("span", {}, a.doelgroep) : null,
@@ -81,7 +82,7 @@
       opties.map(([v, t]) => h("option", { value: v, selected: v === waarde }, t))));
 
   function agenda() {
-    const f = { dorp: onthoud.get("ch-dorp"), groep: "", doelgroep: "", wanneer: "", zoek: "" };
+    const f = { rubriek: "", dorp: onthoud.get("ch-dorp"), groep: "", doelgroep: "", wanneer: "", zoek: "" };
     if (f.dorp && !D.dorpen.includes(f.dorp)) f.dorp = "";
     const alles = komende();
     const dorpkeuze = h("select", { onchange: e => { f.dorp = e.target.value; onthoud.set("ch-dorp", f.dorp); teken(); } },
@@ -97,6 +98,7 @@
       const z = f.zoek.toLowerCase();
       const lijst = alles.filter(a =>
         (!f.dorp || a.dorp === f.dorp || !a.dorp) &&
+        (!f.rubriek || a.rubriek === f.rubriek) &&
         (!f.groep || a.groep === f.groep) &&
         (!f.doelgroep || a.doelgroep === f.doelgroep) &&
         (grens === undefined || a.op <= plus(vandaag, grens)) &&
@@ -111,12 +113,17 @@
         if (nu.length) delen.push(h("section", {}, h("h2", {}, naam), nu.slice(0, 60).map(kaart)));
       }
       if (!delen.length) delen.push(h("p", { class: "niets" }, "Niets gevonden. Weet u iets? ", h("a", { href: "aanleveren.html" }, "Lever het aan.")));
+      if (f.rubriek === "Sport en wedstrijden" && D.uitslagen) delen.unshift(h("p", {}, h("a", { href: "uitslagen.html" }, "Bekijk de uitslagen van de afgelopen weken \u2192")));
       resultaat.replaceChildren(...delen);
     }
+
+    const knoppen = ["", ...(D.rubrieken || [])].map(r => h("button", { type: "button", "aria-pressed": String(r === f.rubriek),
+      onclick: e => { f.rubriek = r; knoppen.forEach(k => k.setAttribute("aria-pressed", String(k === e.currentTarget))); teken(); } }, r || "Alles"));
 
     main.append(
       h("h1", {}, "Agenda"),
       h("p", { class: "uitleg" }, "Kies uw dorp. De keuze wordt op dit apparaat onthouden."),
+      h("div", { class: "rubrieken", role: "group", "aria-label": "Rubriek" }, knoppen),
       h("div", { class: "filters" },
         h("label", { class: "dorp" }, "Uw dorp", dorpkeuze),
         keuze("Wanneer", [["", "Alles"], ["vandaag", "Vandaag"], ["week", "Komende 7 dagen"], ["maand", "Komende 30 dagen"]], "", v => { f.wanneer = v; teken(); }),
@@ -257,6 +264,58 @@
     teken();
   }
 
+  function uitslagen() {
+    const U = D.uitslagen;
+    let dorp = onthoud.get("ch-dorp"), sport = "";
+    if (dorp && !D.dorpen.includes(dorp)) dorp = "";
+    const uit = h("div", { "aria-live": "polite" });
+    const sporten = [...new Set(U.clubs.map(c => c.sport).filter(Boolean))].sort();
+
+    function teken() {
+      const clubs = U.clubs.filter(c => (!dorp || c.dorp === dorp) && (!sport || c.sport === sport));
+      const met = [], zonder = [];
+      for (const c of clubs) {
+        const eigen = x => x.club === c.naam && x.sport === c.sport;
+        const x = { c, l: U.lijst.filter(w => w.sport === c.sport && w.clubs.includes(c.naam)),
+          p: (U.programma || []).filter(eigen), s: (U.standen || []).filter(eigen) };
+        if (x.l.length || x.p.length || x.s.length || (c.info || []).length) met.push(x); else zonder.push(c);
+      }
+      met.sort((a, b) => (b.l.length + b.p.length > 0) - (a.l.length + a.p.length > 0));
+      const dag = d => lang(alsDatum(d)) + (d.startsWith(U.opgehaald.slice(0, 4)) ? "" : " " + d.slice(0, 4));
+      const perDag = (l, regel) => [...new Set(l.map(w => w.datum))].map(d => [h("h4", {}, dag(d)),
+        h("ul", { class: "kort" }, l.filter(w => w.datum === d).map(regel))]);
+      const deel = (titel, aantal, inhoud) => aantal ? h("details", { class: "deel" }, h("summary", {}, titel, h("small", {}, aantal)), inhoud) : null;
+      const tabel = s => [h("h4", {}, s.competitie), h("div", { class: "schuif" }, h("table", { class: "stand" },
+        h("thead", {}, h("tr", {}, ["#", "Team", "G", "W", "GL", "V", "Pnt", "+", "−"].map(k => h("th", {}, k)))),
+        h("tbody", {}, s.regels.map(r => h("tr", {}, r.map(v => h("td", {}, v)))))))];
+      const delen = met.map(({ c, l, p, s }) => h("details", { open: met.length === 1 },
+        h("summary", {}, `${c.naam} · ${c.sport.toLowerCase()}${c.dorp ? " · " + c.dorp : ""}`,
+          l.length ? h("small", {}, l.length + " uitslagen") : null),
+        c.toelichting ? h("p", { class: "uitleg" }, c.toelichting) : null,
+        (c.info || []).length ? h("ul", { class: "kort" }, c.info.map(i => h("li", {}, i))) : null,
+        deel("Uitslagen", l.length, perDag(l, w => h("li", {}, `${w.thuis} – ${w.uit} `, h("b", {}, w.uitslag)))),
+        deel("Programma", p.length, perDag(p, w => h("li", {}, h("b", {}, w.tijd + " "), `${w.thuis} – ${w.uit}`))),
+        deel("Standen", s.length, s.map(tabel)),
+        c.web ? h("p", {}, h("a", { href: c.web, target: "_blank", rel: "noopener" }, "Naar de clubsite")) : null));
+      if (!delen.length) delen.push(h("p", { class: "niets" }, "Voor deze keuze staan hier nog geen uitslagen."));
+      if (zonder.length) delen.push(h("h2", {}, "Nog geen uitslagen hier"),
+        h("ul", { class: "lijst" }, zonder.map(c => h("li", {}, h("b", {}, c.naam),
+          h("span", {}, [c.sport, c.dorp, c.toelichting].filter(Boolean).join(" · ")),
+          c.web ? h("span", {}, h("a", { href: c.web, target: "_blank", rel: "noopener" }, "Naar de clubsite")) : null))));
+      uit.replaceChildren(...delen);
+    }
+
+    main.append(h("h1", {}, "Uitslagen"),
+      h("p", { class: "uitleg" }, `Klik op een club voor uitslagen, programma, standen en informatie. Volleybal komt uit de open gegevens van de Nevobo (afgelopen ${U.dagen} dagen); voetbal is overgenomen van de clubsites.` +
+        (U.opgehaald ? " Opgehaald op " + U.opgehaald.split("-").reverse().join("-") + "." : "")),
+      h("div", { class: "filters" },
+        h("label", { class: "dorp" }, "Uw dorp", h("select", { onchange: e => { dorp = e.target.value; onthoud.set("ch-dorp", dorp); teken(); } },
+          ["", ...D.dorpen].map(d => h("option", { value: d, selected: d === dorp }, d || "Hele gemeente")))),
+        keuze("Sport", [["", "Alle sporten"], ...sporten.map(s => [s, s])], "", v => { sport = v; teken(); })),
+      uit);
+    teken();
+  }
+
   // Aanleverhulp: vaste vragen in gespreksvorm. Er wordt niets automatisch verzonden.
   function aanleveren() {
     const vragen = [
@@ -334,5 +393,5 @@
       h("h2", {}, "Wat plaatsen we niet"), tabel(D.niet));
   }
 
-  ({ index: agenda, organisaties, weekoverzicht, gemeente, aanleveren, over })[document.body.dataset.pagina]();
+  ({ index: agenda, organisaties, weekoverzicht, uitslagen, gemeente, aanleveren, over })[document.body.dataset.pagina]();
 })();
